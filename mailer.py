@@ -82,6 +82,15 @@ def verify_bot(token):
             r.text[:300],
         )
 
+    log = logging.getLogger('gunicorn.error')
+
+    if not r.ok:
+        log.warning(
+            'Turnstile siteverify HTTP %s body=%s',
+            r.status_code,
+            r.text[:300],
+        )
+
     r.raise_for_status()
     d = r.json()
 
