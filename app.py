@@ -78,7 +78,9 @@ def csv():
 
 @app.post('/email')
 def email():
-    if not mailer.configured():return jsonify(error='Email reporting is not configured. Contact webmaster@spwm.co.za.'),503
+    app.logger.warning('EMAIL_ROUTE_VERSION=2 configured=%s', mailer.configured())
+    if not mailer.configured():
+        return jsonify(error='Email reporting is not configured. Contact [webmaster@spwm.co.za](mailto:webmaster@spwm.co.za).'),503
     try:
         d=request.get_json();p=mailer.validate_person(d.get('person'));calculate(d['loan'])
         if not mailer.verify_bot(d.get('token')):return jsonify(error='Please complete a fresh security check.'),400
