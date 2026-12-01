@@ -160,7 +160,8 @@ def send_reports(loan, person, request_id):
             json=payload,
             timeout=25,
         )
-                if not response.ok:
+
+        if not response.ok:
             logging.getLogger('gunicorn.error').warning(
                 'Resend rejected %s send: status=%s body=%s',
                 role,
