@@ -235,6 +235,18 @@ def send_reports(loan, person, request_id):
         accepted['reports'] = True
 
     except requests.RequestException as e:
+        failed_role = next(
+            (role for role, sent in accepted.items() if not sent),
+            'unknown',
+        )
+
+        logging.getLogger('gunicorn.error').warning(
+            'Report delivery failed at role=%s: %s: %s',
+            failed_role,
+            type(e).__name__,
+            str(e)[:300],
+        )
+
         if accepted['client']:
             message = (
                 'Client PDF was accepted for delivery, but one or more internal '
