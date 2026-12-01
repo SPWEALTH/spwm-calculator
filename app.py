@@ -85,7 +85,13 @@ def email():
         if not mailer.allowed(p['email']):return jsonify(error='Request limit reached. Contact webmaster@spwm.co.za.'),429
         result=mailer.send_reports(d['loan'],d['person'],d.get('request_id'))
         return jsonify(reference=result['reference'],message='Email service accepted your PDF for sending and the SPWM PDF/Excel copy. Check your inbox/spam; acceptance is not guaranteed inbox delivery.')
-    except mailer.DeliveryError as e:return jsonify(error=str(e),client_accepted=e.client_accepted),503
+    except mailer.DeliveryError as e:
+        app.logger.warning(
+            'Email delivery failed: client_accepted=%s cause=%s',
+            e.client_accepted,
+            type(e.__cause__).__name__ if e.__cause__ else 'none',
+        )
+        return jsonify(error=str(e), client_accepted=e.client_accepted), 503
     except requests.RequestException:return jsonify(error='Security/email service temporarily unavailable. Please retry with a fresh security check.'),503
     except (ValidationError,ValueError,TypeError,KeyError,AttributeError,OverflowError):return jsonify(error='Check the contact details, request reference and calculation inputs.'),400
     except Exception:
