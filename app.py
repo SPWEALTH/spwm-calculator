@@ -94,7 +94,13 @@ def email():
             type(e.__cause__).__name__ if e.__cause__ else 'none',
         )
         return jsonify(error=str(e), client_accepted=e.client_accepted), 503
-    except requests.RequestException:return jsonify(error='Security/email service temporarily unavailable. Please retry with a fresh security check.'),503
+    except requests.RequestException as e:
+        app.logger.warning(
+            'Security verification or delivery request failed: %s: %s',
+            type(e).__name__,
+            str(e)[:300],
+        )
+        return jsonify(error='Security/email service temporarily unavailable. Please retry with a fresh security check.'),503
     except (ValidationError,ValueError,TypeError,KeyError,AttributeError,OverflowError):return jsonify(error='Check the contact details, request reference and calculation inputs.'),400
     except Exception:
         app.logger.error('Report processing failed; personal data not logged.')
