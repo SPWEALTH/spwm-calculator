@@ -169,7 +169,7 @@ def pdf_data(c, r, person, reference):
         ])
     )
 
-story.extend(
+    story.extend(
     [
         Spacer(1, 10),
         Paragraph("Things to consider", styles["Heading2"]),
