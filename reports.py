@@ -169,25 +169,57 @@ def pdf_data(c, r, person, reference):
         ])
     )
 
-    story.extend([
-        schedule,
-        Spacer(1, 12),
-        Paragraph('Calculation inputs and dated payments / fees', styles['Heading2']),
-    ])
-
-    for key, value in sorted(c.items()):
-        story.append(p(key + ': ' + json.dumps(value, ensure_ascii=True)))
-
-    story.extend([
+story.extend(
+    [
         Spacer(1, 10),
-        p('Specific follow-up requested: ' + str(person.get('followup') is True)),
+        Paragraph("Things to consider", styles["Heading2"]),
         p(
-            'Requested PDF sent to client and SPWM. Internal Excel version '
-            'sent to webmaster@spwm.co.za. Internal CSV calculation record '
-            'sent to reports@spwm.co.za.'
+            "Consider whether the monthly instalment remains affordable if "
+            "your income or expenses change."
         ),
-        p('SPWM 3.0.1 | webmaster@spwm.co.za'),
-    ])
+        p(
+            "Paying an additional amount each month may reduce the repayment "
+            "period and the total interest paid."
+        ),
+        p(
+            "A shorter term may increase the monthly instalment but can reduce "
+            "the total cost of credit."
+        ),
+        p(
+            "If the interest rate is variable, the instalment and total cost "
+            "may change if the reference rate changes."
+        ),
+        p(
+            "Review all initiation, service, insurance and other charges "
+            "included in the total cost of credit."
+        ),
+        p(
+            "Ask for an early-settlement estimate if you may settle the "
+            "account before the end of the term."
+        ),
+        p(
+            "When comparing offers, compare the monthly instalment, term, "
+            "interest rate, fees and total cost of credit—not only the "
+            "advertised rate."
+        ),
+        Spacer(1, 8),
+        p(
+            "This is an estimate based on the information entered. It is not "
+            "financial, legal or tax advice. Before accepting credit, review "
+            "the lender’s pre-agreement statement and final quotation."
+        ),
+        Spacer(1, 10),
+        p(
+            "Specific follow-up requested: "
+            f"{str(person.get('followup') is True)}"
+        ),
+        p(
+            "Requested PDF sent to client and SPWM. "
+            "Excel version sent only to webmaster@spwm.co.za."
+        ),
+        p("SPWM 3.0.0 webmaster@spwm.co.za"),
+    ]
+)
 
     SimpleDocTemplate(
         out,
