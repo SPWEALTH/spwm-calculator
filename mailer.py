@@ -162,6 +162,7 @@ def send_reports(loan, person, request_id):
         'text': body,
         'attachments': list(files),
     }
+    
         response = requests.post(
             'https://api.resend.com/emails',
             headers={
