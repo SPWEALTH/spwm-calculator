@@ -150,18 +150,18 @@ def send_reports(loan, person, request_id):
             'content': base64.b64encode(data).decode(),
         }
 
-        payload = {
-            'from': os.environ['FROM_EMAIL'],
-            'to': [to],
-            'reply_to': SPWM,
-            'subject': (
-                f'Your SPWM {finance_type(loan.get("kind"))} Summary'
-                if role == 'client'
-                else 'SPWM report copy and Excel version'
-            ),
-            'text': body,
-            'attachments': list(files),
-        }
+    payload = {
+        'from': os.environ['FROM_EMAIL'],
+        'to': [to],
+        'reply_to': SPWM,
+        'subject': (
+            f'Your SPWM {finance_type(loan.get("kind"))} Summary'
+            if role == 'client'
+            else 'SPWM report copy and Excel version'
+        ),
+        'text': body,
+        'attachments': list(files),
+    }
         response = requests.post(
             'https://api.resend.com/emails',
             headers={
