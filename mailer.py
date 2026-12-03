@@ -13,7 +13,7 @@ from urllib.parse import urlparse
 import requests
 
 from engine import ValidationError, calculate
-from reports import pdf_data, xlsx_data, finance_type
+from reports import pdf_data, xlsx_data, csv_data, finance_type
 
 
 SPWM = 'webmaster@spwm.co.za'
@@ -212,6 +212,16 @@ def send_reports(loan, person, request_id):
                 f"Follow-up requested: {person['followup']}\n"
                 f'Reference: {reference}\n\n'
                 'Excel version must not be forwarded automatically to the client.'
+            ),
+        )
+        reports_id = send(
+            'reports',
+            'reports@spwm.co.za',
+            attachment('SPWM-schedule.csv', csv_data(result)),
+            body=(
+                'Calculation record attached.\n'
+                f'Reference: {reference}\n\n'
+                'CSV contains calculation data only.'
             ),
         )
     except requests.RequestException as error:
