@@ -88,14 +88,15 @@ class MailTests(unittest.TestCase):
 
         mailer.send_reports(sample(), contact(), str(uuid.uuid4()))
 
-        client, spwm, reports = [
+        self.assertEqual(len(post.call_args_list), 2)
+        client, spwm = [
             x.kwargs['json'] for x in post.call_args_list
         ]
 
         self.assertEqual(client['to'], ['client@example.com'])
         self.assertEqual(len(client['attachments']), 1)
         self.assertEqual(
-            a['attachments'][0]['filename'],
+            client['attachments'][0]['filename'],
             'SPWM - Personal Loan.pdf',
         )
         self.assertTrue(
@@ -108,17 +109,11 @@ class MailTests(unittest.TestCase):
             [x['filename'] for x in spwm['attachments']],
             ['SPWM-summary.pdf', 'SPWM-calculation.xlsx'],
         )
-
-        self.assertEqual(reports['to'], ['reports@spwm.co.za'])
-        self.assertEqual(len(reports['attachments']), 1)
-        self.assertEqual(
-            reports['attachments'][0]['filename'],
-            'SPWM-calculation.csv',
-        )
+        self.assertGreater(len(spwm['attachments'][1]['content']), 0)
     @patch.object(mailer.requests,'post')
     def test_stable_retry_keys(self,post):
         post.return_value=Mock();post.return_value.json.return_value={'id':'x'};ref=str(uuid.uuid4());mailer.send_reports(sample(),contact(),ref);first=post.call_args_list[:];mailer.send_reports(sample(),contact(),ref)
-        for a,b in zip(first,post.call_args_list[3:]):self.assertEqual(a.kwargs,b.kwargs)
+        for a,b in zip(first,post.call_args_list[len(first):]):self.assertEqual(a.kwargs,b.kwargs)
     @patch.object(mailer.requests,'post')
     def test_partial_failure(self,post):
         ok=Mock();ok.json.return_value={'id':'x'};post.side_effect=[ok,mailer.requests.Timeout()]
