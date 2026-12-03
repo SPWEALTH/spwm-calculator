@@ -5,7 +5,7 @@ from urllib.parse import urlparse
 import requests
 import logging
 from engine import ValidationError, calculate
-from reports import pdf_data, xlsx_data, csv_data
+from reports import pdf_data, xlsx_data, finance_type
 
 SPWM = 'webmaster@spwm.co.za'
 REPORTS = 'reports@spwm.co.za'
@@ -222,13 +222,14 @@ def send_reports(loan, person, request_id):
     accepted = {'client': False, 'spwm': False, 'reports': False}
 
     try:
-        client_id = send(
-            'client',
-            person['email'],
-            [attachment('SPWM-summary.pdf', pdf)],
-            'Your SPWM Loan Payoff Summary',
-            client_text,
-        )
+    client_finance_type = finance_type(loan.get('kind'))
+
+    client_id = send(
+        'client',
+        person['email'],
+        attachment(f'SPWM - {client_finance_type}.pdf', pdf),
+        text,
+    )
         accepted['client'] = True
 
         spwm_id = send(
