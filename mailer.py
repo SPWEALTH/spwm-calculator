@@ -150,8 +150,7 @@ def send_reports(loan, person, request_id):
             'content': base64.b64encode(data).decode(),
         }
 
-    def send(role, to, *files, body):
-         payload = {
+        payload = {
             'from': os.environ['FROM_EMAIL'],
             'to': [to],
             'reply_to': SPWM,
@@ -163,7 +162,6 @@ def send_reports(loan, person, request_id):
             'text': body,
             'attachments': list(files),
         }
-
         response = requests.post(
             'https://api.resend.com/emails',
             headers={
