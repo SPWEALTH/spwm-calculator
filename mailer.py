@@ -13,7 +13,7 @@ from urllib.parse import urlparse
 import requests
 
 from engine import ValidationError, calculate
-from reports import pdf_data, xlsx_data, csv_data, finance_type
+from reports import pdf_data, xlsx_data, finance_type
 
 
 SPWM = 'webmaster@spwm.co.za'
@@ -150,20 +150,20 @@ def send_reports(loan, person, request_id):
             'content': base64.b64encode(data).decode(),
         }
 
-    payload = {
-        'from': os.environ['FROM_EMAIL'],
-        'to': [to],
-        'reply_to': SPWM,
-        'subject': (
-            f'Your SPWM {finance_type(loan.get("kind"))} Summary'
-            if role == 'client'
-            else 'SPWM report copy and Excel version'
-        ),
-        'text': body,
-        'attachments': list(files),
-    }
+    def send(role, to, *files, body):
+        payload = {
+            'from': os.environ['FROM_EMAIL'],
+            'to': [to],
+            'reply_to': SPWM,
+            'subject': (
+                f'Your SPWM {finance_type(loan.get("kind"))} Summary'
+                if role == 'client'
+                else 'SPWM report copy and Excel version'
+            ),
+            'text': body,
+            'attachments': list(files),
+        }
 
-    
         response = requests.post(
             'https://api.resend.com/emails',
             headers={
@@ -195,7 +195,7 @@ def send_reports(loan, person, request_id):
             'client',
             person['email'],
             attachment(f'SPWM - {client_finance_type}.pdf', pdf),
-            body=text,
+            text,
         )
         client_accepted = True
 
@@ -204,7 +204,7 @@ def send_reports(loan, person, request_id):
             SPWM,
             attachment('SPWM-summary.pdf', pdf),
             attachment('SPWM-calculation.xlsx', xlsx),
-            body=(
+            (
                 'Requested report copy.\n'
                 f"Name: {person['name']}\n"
                 f"Email: {person['email']}\n"
@@ -212,16 +212,6 @@ def send_reports(loan, person, request_id):
                 f"Follow-up requested: {person['followup']}\n"
                 f'Reference: {reference}\n\n'
                 'Excel version must not be forwarded automatically to the client.'
-            ),
-        )
-        reports_id = send(
-            'reports',
-            'reports@spwm.co.za',
-            attachment('SPWM-schedule.csv', csv_data(result)),
-            body=(
-                'Calculation record attached.\n'
-                f'Reference: {reference}\n\n'
-                'CSV contains calculation data only.'
             ),
         )
     except requests.RequestException as error:
