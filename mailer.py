@@ -222,7 +222,7 @@ def send_reports(loan, person, request_id):
     accepted = {'client': False, 'spwm': False, 'reports': False}
 
     try:
-    client_finance_type = finance_type(loan.get('kind'))
+        client_finance_type = finance_type(loan.get('kind'))
 
     client_id = send(
         'client',
