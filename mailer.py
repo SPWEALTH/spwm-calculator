@@ -153,7 +153,7 @@ def send_reports(loan, person, request_id):
     def send(role, to, *files, body):
         payload = {
             'from': os.environ['FROM_EMAIL'],
-            'to': to,
+            'to': [to],
             'reply_to': SPWM,
             'subject': (
                 f'Your SPWM {finance_type(loan.get("kind"))} Summary'
