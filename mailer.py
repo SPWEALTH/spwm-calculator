@@ -104,12 +104,12 @@ def allowed(email):
     key = hashlib.sha256(email.lower().encode()).hexdigest()
 
     with LOCK:
-        for key in list(COUNTS):
-            while COUNTS[key] and COUNTS[key][0] < now - 86400:
-                COUNTS[key].popleft()
+        for entry_key in list(COUNTS):
+            while COUNTS[entry_key] and COUNTS[entry_key][0] < now - 86400:
+                COUNTS[entry_key].popleft()
 
-            if not COUNTS[key]:
-                del COUNTS[key]
+            if not COUNTS[entry_key]:
+                del COUNTS[entry_key]
 
         if len(COUNTS) > 5000:
             return False
