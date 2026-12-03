@@ -204,7 +204,7 @@ def send_reports(loan, person, request_id):
             SPWM,
             attachment('SPWM-summary.pdf', pdf),
             attachment('SPWM-calculation.xlsx', xlsx),
-            (
+            body=(
                 'Requested report copy.\n'
                 f"Name: {person['name']}\n"
                 f"Email: {person['email']}\n"
