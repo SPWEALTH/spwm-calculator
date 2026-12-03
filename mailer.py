@@ -195,7 +195,7 @@ def send_reports(loan, person, request_id):
             'client',
             person['email'],
             attachment(f'SPWM - {client_finance_type}.pdf', pdf),
-            text,
+            body=text,
         )
         client_accepted = True
 
