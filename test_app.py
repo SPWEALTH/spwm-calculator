@@ -94,7 +94,10 @@ class MailTests(unittest.TestCase):
 
         self.assertEqual(client['to'], ['client@example.com'])
         self.assertEqual(len(client['attachments']), 1)
-        self.assertEqual(client['attachments'][0]['filename'], 'SPWM-summary.pdf')
+        self.assertEqual(
+            a['attachments'][0]['filename'],
+            'SPWM - Personal Loan.pdf',
+        )
         self.assertTrue(
             base64.b64decode(client['attachments'][0]['content']).startswith(b'%PDF')
         )
