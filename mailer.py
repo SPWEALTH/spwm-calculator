@@ -173,8 +173,11 @@ def send_reports(loan, person, request_id):
             json=payload,
             timeout=25,
         )
+        if not response.ok:
+            import logging
+            logging.getLogger(__name__).error(
+                'Resend %s: %s', response.status_code, response.text[:300])
         response.raise_for_status()
-        return response.json().get('id')
 
     text = (
         f"Dear {person['name']},\n\n"
