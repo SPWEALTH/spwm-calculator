@@ -6,6 +6,7 @@ import uuid
 import hashlib
 import base64
 import time
+import logging
 import threading
 from collections import defaultdict, deque
 from urllib.parse import urlparse
@@ -17,8 +18,10 @@ from reports import pdf_data, xlsx_data, finance_type
 
 
 SPWM = 'webmaster@spwm.co.za'
+CONTACT = 'info@spwm.co.za'
 LOCK = threading.Lock()
 COUNTS = defaultdict(deque)
+LOG = logging.getLogger(__name__)
 
 
 class DeliveryError(Exception):
@@ -154,7 +157,7 @@ def send_reports(loan, person, request_id):
         payload = {
             'from': os.environ['FROM_EMAIL'],
             'to': [to],
-            'reply_to': SPWM,
+            'reply_to': CONTACT if role == 'client' else SPWM,
             'subject': (
                 f'Your SPWM {finance_type(loan.get("kind"))} Summary'
                 if role == 'client'
@@ -173,20 +176,38 @@ def send_reports(loan, person, request_id):
             json=payload,
             timeout=25,
         )
+
         if not response.ok:
-            import logging
-            logging.getLogger(__name__).error(
-                'Resend %s: %s', response.status_code, response.text[:300])
+            LOG.error(
+                'Resend %s (%s): %s',
+                response.status_code,
+                role,
+                response.text[:300],
+            )
+
         response.raise_for_status()
+
+        try:
+            message_id = response.json().get('id')
+        except ValueError:
+            message_id = None
+
+        LOG.warning(
+            'Resend accepted %s message id=%s ref=%s',
+            role,
+            message_id,
+            reference,
+        )
+        return message_id
 
     text = (
         f"Dear {person['name']},\n\n"
-        'Your requested estimate is attached. A PDF copy is also sent to '
-        'SPWM.\n\n'
-        'This is not a lender settlement quotation.\n\n'
+        'Your requested estimate is attached. A copy has been sent to '
+        'SP Wealth Management.\n\n'
+        'This is an estimate and not a lender settlement quotation.\n\n'
         f'Reference: {reference}\n\n'
-        'SPWM Wealth Management\n'
-        'webmaster@spwm.co.za'
+        'SP Wealth Management\n'
+        f'{CONTACT}'
     )
 
     client_accepted = False
