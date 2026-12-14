@@ -150,10 +150,10 @@ def _client_email_body(person, reference):
         "Please note: This summary is an illustrative estimate only and "
         "does not constitute a formal credit quote or lender settlement "
         "quotation.\n\n"
-        f"Reference: {reference}\n\n"
         "Kind regards,\n"
         "SP Wealth Management\n"
-        f"{CONTACT}"
+        f"{CONTACT}\n\n"
+        f"Ref: {reference}"
     )
 
 
