@@ -161,7 +161,10 @@ def send_reports(loan, person, request_id):
             'subject': (
                 f'Your SPWM {finance_type(loan.get("kind"))} Summary'
                 if role == 'client'
-                else 'SPWM report copy and Excel version'
+                else (
+                    f'SPWM {finance_type(loan.get("kind"))} enquiry: '
+                    f'{person["name"]}'
+                )
             ),
             'text': body,
             'attachments': list(files),
@@ -230,10 +233,11 @@ def send_reports(loan, person, request_id):
             attachment('SPWM-calculation.xlsx', xlsx),
             body=(
                 'Requested report copy.\n'
+                f"Loan type: {client_finance_type}\n"
                 f"Name: {person['name']}\n"
                 f"Email: {person['email']}\n"
-                f"Mobile: {person.get('mobile', '')}\n"
-                f"Follow-up requested: {person['followup']}\n"
+                f"Mobile: {person.get('mobile') or 'Not provided'}\n"
+                f"Follow-up requested: {'Yes' if person['followup'] else 'No'}\n"
                 f'Reference: {reference}\n\n'
                 'Excel version must not be forwarded automatically to the client.'
             ),
