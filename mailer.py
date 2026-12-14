@@ -216,13 +216,12 @@ def send_reports(loan, person, request_id):
             'Idempotency-Key': f'{fingerprint}-{role}',
         }
 
-        with requests.Session() as session:
-            response = session.post(
-                RESEND_EMAILS_URL,
-                headers=request_headers,
-                json=payload,
-                timeout=25,
-            )
+        response = requests.post(
+            RESEND_EMAILS_URL,
+            headers=request_headers,
+            json=payload,
+            timeout=25,
+        )
 
         if not response.ok:
             LOG.error(
