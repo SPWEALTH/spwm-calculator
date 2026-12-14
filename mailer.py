@@ -19,6 +19,8 @@ from reports import pdf_data, xlsx_data, finance_type
 
 SPWM = 'webmaster@spwm.co.za'
 CONTACT = 'info@spwm.co.za'
+RESEND_EMAILS_URL = 'https://api.resend.com/emails'
+TURNSTILE_VERIFY_URL = 'https://challenges.cloudflare.com/turnstile/v0/siteverify'
 LOCK = threading.Lock()
 COUNTS = defaultdict(deque)
 LOG = logging.getLogger(__name__)
@@ -85,7 +87,7 @@ def verify_bot(token):
         return False
 
     response = requests.post(
-        'https://challenges.cloudflare.com/turnstile/v0/siteverify',
+        TURNSTILE_VERIFY_URL,
         data={
             'secret': os.environ['TURNSTILE_SECRET_KEY'],
             'response': token,
@@ -128,10 +130,52 @@ def allowed(email):
     return True
 
 
+def _clean_header_text(value):
+    return re.sub(r'[\r\n]+', ' ', str(value)).strip()
+
+
+def _make_attachment(filename, raw_bytes):
+    return {
+        'filename': filename,
+        'content': base64.b64encode(raw_bytes).decode(),
+    }
+
+
+def _client_email_body(person, reference):
+    return (
+        f"Dear {person['name']},\n\n"
+        "Thank you for using the SP Wealth Management calculator. "
+        "Your requested estimate is attached, and a copy has been logged "
+        "with SP Wealth Management.\n\n"
+        "Please note: This summary is an illustrative estimate only and "
+        "does not constitute a formal credit quote or lender settlement "
+        "quotation.\n\n"
+        f"Reference: {reference}\n\n"
+        "Kind regards,\n"
+        "SP Wealth Management\n"
+        f"{CONTACT}"
+    )
+
+
+def _spwm_email_body(person, loan_label, reference):
+    return (
+        "Calculator report copy and working schedule attached.\n\n"
+        f"Enquiry Type: {loan_label}\n"
+        f"Client Name: {person['name']}\n"
+        f"Client Email: {person['email']}\n"
+        f"Client Mobile: {person.get('mobile') or 'Not provided'}\n"
+        f"Follow-up Requested: {'Yes' if person['followup'] else 'No'}\n"
+        f"Reference: {reference}\n\n"
+        "Internal note: Do not forward the Excel workbook automatically "
+        "to the client."
+    )
+
+
 def send_reports(loan, person, request_id):
     reference = str(uuid.UUID(request_id))
     result = calculate(loan)
     person = validate_person(person)
+    loan_label = _clean_header_text(finance_type(loan.get('kind')))
 
     pdf = pdf_data(loan, result, person, reference)
     xlsx = xlsx_data(loan, result, person, reference)
@@ -147,44 +191,44 @@ def send_reports(loan, person, request_id):
         ).encode()
     ).hexdigest()
 
-    def attachment(name, data):
-        return {
-            'filename': name,
-            'content': base64.b64encode(data).decode(),
-        }
+    client_subject = f'Your SPWM {loan_label} Summary'
+    followup_tag = ' - FOLLOW-UP' if person['followup'] else ''
+    spwm_subject = (
+        f'SPWM {loan_label} enquiry: '
+        f'{_clean_header_text(person["name"])}{followup_tag}'
+    )
 
-    def send(role, to, *files, body):
+    headers = {
+        'Authorization': f"Bearer {os.environ['RESEND_API_KEY']}",
+    }
+
+    def post_email(role, to, subject, body, *files):
         payload = {
             'from': os.environ['FROM_EMAIL'],
             'to': [to],
             'reply_to': CONTACT if role == 'client' else SPWM,
-            'subject': (
-                f'Your SPWM {finance_type(loan.get("kind"))} Summary'
-                if role == 'client'
-                else (
-                    f'SPWM {finance_type(loan.get("kind"))} enquiry: '
-                    f'{person["name"]}'
-                )
-            ),
+            'subject': subject,
             'text': body,
             'attachments': list(files),
         }
+        request_headers = {
+            **headers,
+            'Idempotency-Key': f'{fingerprint}-{role}',
+        }
 
-        response = requests.post(
-            'https://api.resend.com/emails',
-            headers={
-                'Authorization': f"Bearer {os.environ['RESEND_API_KEY']}",
-                'Idempotency-Key': f'{fingerprint}-{role}',
-            },
-            json=payload,
-            timeout=25,
-        )
+        with requests.Session() as session:
+            response = session.post(
+                RESEND_EMAILS_URL,
+                headers=request_headers,
+                json=payload,
+                timeout=25,
+            )
 
         if not response.ok:
             LOG.error(
-                'Resend %s (%s): %s',
-                response.status_code,
+                'Resend rejected %s (status=%s): %s',
                 role,
+                response.status_code,
                 response.text[:300],
             )
 
@@ -203,44 +247,25 @@ def send_reports(loan, person, request_id):
         )
         return message_id
 
-    text = (
-        f"Dear {person['name']},\n\n"
-        'Your requested estimate is attached. A copy has been sent to '
-        'SP Wealth Management.\n\n'
-        'This is an estimate and not a lender settlement quotation.\n\n'
-        f'Reference: {reference}\n\n'
-        'SP Wealth Management\n'
-        f'{CONTACT}'
-    )
-
     client_accepted = False
 
     try:
-        client_finance_type = finance_type(loan.get('kind'))
-
-        client_id = send(
+        client_id = post_email(
             'client',
             person['email'],
-            attachment(f'SPWM - {client_finance_type}.pdf', pdf),
-            body=text,
+            client_subject,
+            _client_email_body(person, reference),
+            _make_attachment(f'SPWM - {loan_label}.pdf', pdf),
         )
         client_accepted = True
 
-        spwm_id = send(
+        spwm_id = post_email(
             'spwm',
             SPWM,
-            attachment('SPWM-summary.pdf', pdf),
-            attachment('SPWM-calculation.xlsx', xlsx),
-            body=(
-                'Requested report copy.\n'
-                f"Loan type: {client_finance_type}\n"
-                f"Name: {person['name']}\n"
-                f"Email: {person['email']}\n"
-                f"Mobile: {person.get('mobile') or 'Not provided'}\n"
-                f"Follow-up requested: {'Yes' if person['followup'] else 'No'}\n"
-                f'Reference: {reference}\n\n'
-                'Excel version must not be forwarded automatically to the client.'
-            ),
+            spwm_subject,
+            _spwm_email_body(person, loan_label, reference),
+            _make_attachment('SPWM-summary.pdf', pdf),
+            _make_attachment('SPWM-calculation.xlsx', xlsx),
         )
     except requests.RequestException as error:
         raise DeliveryError(
